@@ -193,12 +193,17 @@ def evaluate_expression(
         geo_value = try_extract_payload_value(to, payload, defaults)
 
         # A field can hold several geo points. Like the server, score the nearest one.
-        geo_points = geo_value if isinstance(geo_value, list) else [geo_value]
-        if all(isinstance(point, dict) for point in geo_points):
-            destinations = [
-                models.GeoPoint(**{key: point[key] for key in ("lon", "lat") if key in point})
-                for point in geo_points
-            ]
+        # A list of numbers only is a single point given as [lon, lat].
+        if isinstance(geo_value, list):
+            geo_points = geo_value
+        else:
+            geo_points = [geo_value]
+        destinations = [
+            destination
+            for destination in map(parse_geo_point, geo_points)
+            if destination is not None
+        ]
+        if len(destinations) == len(geo_points):
             return min(
                 geo_distance(origin.lon, origin.lat, destination.lon, destination.lat)
                 for destination in destinations
@@ -480,3 +485,12 @@ def raise_no_operands_error(operator: str) -> None:
 
 def is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def parse_geo_point(value: Any) -> models.GeoPoint | None:
+    """Read a geo point given as a {"lon", "lat"} object or a [lon, lat] array, like the server."""
+    if isinstance(value, dict):
+        return models.GeoPoint(**{key: value[key] for key in ("lon", "lat") if key in value})
+    if isinstance(value, list) and len(value) == 2 and all(is_number(item) for item in value):
+        return models.GeoPoint(lon=value[0], lat=value[1])
+    return None

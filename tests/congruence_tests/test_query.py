@@ -3006,6 +3006,38 @@ def test_formula_query_geo_distance_to_several_geo_points():
         )
 
 
+def test_formula_query_geo_distance_to_lon_lat_arrays():
+    fixture_points = generate_fixtures(3)
+    # the server also reads a geo point given as a [lon, lat] array, alone or in a list
+    locations = [
+        [2.0, 0.0],
+        [[3.0, 0.0], [1.0, 0.0]],
+        [{"lon": 2.5, "lat": 0.0}, [1.5, 0.0]],
+    ]
+    for point, point_locations in zip(fixture_points, locations):
+        point.payload = {"locations": point_locations}
+
+    local_client, http_client, grpc_client = init_clients(fixture_points)
+
+    def query_geo_distance(client: QdrantBase, origin_lon: float) -> models.QueryResponse:
+        formula = models.GeoDistance(
+            geo_distance=models.GeoDistanceParams(
+                origin=models.GeoPoint(lon=origin_lon, lat=0.0), to="locations"
+            )
+        )
+        return client.query_points(
+            COLLECTION_NAME,
+            prefetch=models.Prefetch(query=[0.1] * text_vector_size, using="text"),
+            query=models.FormulaQuery(formula=formula),
+            limit=len(fixture_points),
+        )
+
+    for origin_lon in (0.0, 10.0):
+        compare_clients_results(
+            local_client, http_client, grpc_client, query_geo_distance, origin_lon=origin_lon
+        )
+
+
 def test_formula_query_rejected_before_scoring():
     fixture_points = generate_fixtures(10)
 

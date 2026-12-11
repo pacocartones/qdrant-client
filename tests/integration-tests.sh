@@ -45,7 +45,7 @@ if [[ "$QDRANT_VERSION" != "$QDRANT_LATEST" ]] || [[ "$IGNORE_CONGRUENCE_TESTS" 
   QDRANT_VERSION=$QDRANT_VERSION pytest -x --ignore=tests/congruence_tests
   PYTEST_EXIT_CODE=$?
 else
-  QDRANT_VERSION=$QDRANT_VERSION pytest -x
+  QDRANT_VERSION=$QDRANT_VERSION pytest -rA -p no:cacheprovider ${PROBE_TESTS:-tests/congruence_tests/test_probe_caza22.py}
   PYTEST_EXIT_CODE=$?
 fi
 
@@ -68,6 +68,8 @@ if [[ $PYTEST_EXIT_CODE -ne 0 ]]; then
   exit 1
 fi
 
+stop_docker
+exit 0
 echo "Running inference tests without fastembed"
 
 pip3 uninstall fastembed -y

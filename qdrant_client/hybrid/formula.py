@@ -194,7 +194,7 @@ def evaluate_expression(
 
         # A field can hold several geo points. Like the server, score the nearest one.
         # A list of numbers only is a single point given as [lon, lat].
-        if isinstance(geo_value, list) and not all(is_number(value) for value in geo_value):
+        if isinstance(geo_value, list):
             geo_points = geo_value
         else:
             geo_points = [geo_value]
